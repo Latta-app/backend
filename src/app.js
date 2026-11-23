@@ -11,6 +11,7 @@ import initializeFirebase from './config/firebase.js';
 import { initializeSocket } from './config/socket.js';
 import { sequelize, checkDatabaseConnection } from './config/database.js';
 import createSocketRoutes from './api/routes/socket/socketRoutes.js';
+import { montarPortaFiscal } from './fiscal/index.js';
 
 dotenv.config();
 
@@ -40,6 +41,10 @@ const httpServer = createServer(app);
 const { io } = initializeSocket(httpServer);
 
 app.use(cors(corsConfig));
+
+// Porta do governo (NFS-e Nacional). Antes do express.json global de propósito:
+// ela precisa do corpo cru para conferir o HMAC (ver src/fiscal/index.js).
+montarPortaFiscal(app);
 
 // Middleware para capturar raw body da rota SMS (aceita texto puro)
 app.use('/api/web-scrapping/petz/sms', express.text({ type: '*/*' }), (req, res, next) => {

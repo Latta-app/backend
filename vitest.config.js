@@ -5,7 +5,9 @@ import { defineConfig } from 'vitest/config';
 // dos controllers. Não tocam Postgres nem rede.
 export default defineConfig({
   test: {
-    include: ['src/api/__tests__/**/*.test.js'],
+    // A porta fiscal (src/fiscal) guarda os testes ao lado do código; sem esta
+    // linha eles nunca rodariam no CI que barra o deploy.
+    include: ['src/api/__tests__/**/*.test.js', 'src/fiscal/__tests__/**/*.test.js'],
     environment: 'node',
     globals: false,
   },
