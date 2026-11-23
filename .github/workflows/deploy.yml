@@ -53,13 +53,15 @@ jobs:
         env:
           # Chaves GERENCIADAS pelo deploy. Ver o bloco `upsert_env` no script.
           SCHEDULING_INTERNAL_SECRET: ${{ secrets.SCHEDULING_INTERNAL_SECRET }}
+          # Porta fiscal (NFS-e Nacional): as chaves HMAC de quem pode chamar /api/fiscal/v1. Sem ela a porta responde 503.
+          FISCAL_PORTA_CHAVES: ${{ secrets.FISCAL_PORTA_CHAVES }}
         with:
           host: 54.207.77.45
           username: ubuntu
           key: ${{ secrets.EC2_SSH_KEY }}
           # `envs` leva as vars do step acima pro shell remoto. Só os NOMES vão
           # aqui; os valores viajam pelo canal SSH, nunca pelo `script`.
-          envs: SCHEDULING_INTERNAL_SECRET
+          envs: SCHEDULING_INTERNAL_SECRET,FISCAL_PORTA_CHAVES
           script_stop: true
           script: |
             export PATH=/home/ubuntu/.nvm/versions/node/v20.19.0/bin:$PATH
@@ -94,6 +96,7 @@ jobs:
             }
             echo "Sincronizando env gerenciada..."
             upsert_env SCHEDULING_INTERNAL_SECRET "$SCHEDULING_INTERNAL_SECRET"
+            upsert_env FISCAL_PORTA_CHAVES "$FISCAL_PORTA_CHAVES"
 
             # ── recuperacao do processo ───────────────────────────────────────
             #

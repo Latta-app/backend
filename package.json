@@ -17,6 +17,7 @@
     "@aws-sdk/lib-storage": "^3.844.0",
     "@aws-sdk/s3-request-presigner": "^3.844.0",
     "@supabase/supabase-js": "^2.89.0",
+    "@xmldom/xmldom": "0.8.15",
     "axios": "^0.19.2",
     "bcryptjs": "^2.4.3",
     "cors": "^2.8.5",
@@ -32,9 +33,11 @@
     "jpeg-js": "^0.4.4",
     "jsonwebtoken": "^9.0.2",
     "luxon": "^3.5.0",
+    "node-forge": "1.4.3",
     "pg": "^8.11.3",
     "sequelize": "6.28.0",
-    "socket.io": "^4.8.1"
+    "socket.io": "^4.8.1",
+    "xml-crypto": "6.4.0"
   },
   "devDependencies": {
     "@browserbasehq/stagehand": "^2.5.2",
