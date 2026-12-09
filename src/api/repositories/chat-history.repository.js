@@ -233,6 +233,59 @@ const atributosDasConversas = (shouldFilterLatta, { comClinica = false } = {}, n
   return attrs;
 };
 
+// ── O ESTABELECIMENTO DE CADA CONTATO DA ABA B2B ─────────────────────────────
+//
+// A aba B2B agrupa as conversas pelo estabelecimento, e para isso cada contato
+// precisa dizer QUAL clínica é. A clínica sai do mesmo casamento por telefone
+// que põe o contato na aba (B2B_CONTACT_IDS_SUBQUERY): phone_normalized, phone
+// ou alt_phone_normalized iguais ao cellphone do contato.
+//
+// Mais de uma clínica com o mesmo telefone: fica a MAIS RECENTE (created_at
+// maior; empate, o id maior), para a escolha não mudar de uma página para outra.
+//
+// Sem clínica pelo telefone, vale a clínica que o próprio contato já guarda em
+// contacts.clinic_id (gravada pelo chat-history-logger). Era o que a aba já
+// devolvia em clinic_id, e é dele que o painel do contato abre os agendamentos:
+// sem esse recuo o campo apagaria. Sem nenhum dos dois, clinic_id e
+// clinic_name saem null.
+//
+// São subconsultas escalares na MESMA consulta da página (no máximo 15
+// contatos, LIMIT 1 cada): nada de uma ida ao banco por contato. Nenhum texto
+// do usuário entra aqui; a coluna escolhida é uma das duas constantes abaixo.
+const COLUNAS_DO_TELEFONE_DA_CLINICA = ['phone_normalized', 'phone', 'alt_phone_normalized'];
+const casaPeloTelefoneSql = COLUNAS_DO_TELEFONE_DA_CLINICA.map(
+  (col) => `cl.${col} = "Contact".cellphone`,
+).join(' OR ');
+const clinicaDoContatoSql = (coluna) => {
+  if (coluna !== 'id' && coluna !== 'name') {
+    throw new Error(`coluna da clínica inválida: ${coluna}`);
+  }
+  return `(
+      SELECT cl.${coluna} FROM clinics cl
+      WHERE ${casaPeloTelefoneSql} OR cl.id = "Contact".clinic_id
+      ORDER BY (${casaPeloTelefoneSql}) IS TRUE DESC, cl.created_at DESC NULLS LAST, cl.id DESC
+      LIMIT 1
+    )`;
+};
+
+/**
+ * Os atributos da lista. Na aba B2B, `clinic_id` e `clinic_name` passam a ser o
+ * estabelecimento do contato (acima); a coluna crua contacts.clinic_id sai do
+ * SELECT para não haver duas colunas com o mesmo nome. As outras abas não mudam.
+ */
+const atributosDaLista = (shouldFilterLatta, { comClinica = false } = {}) => {
+  const include = atributosDasConversas(shouldFilterLatta, { comClinica });
+  if (!comClinica) return { include };
+  return {
+    exclude: ['clinic_id'],
+    include: [
+      ...include,
+      [Sequelize.literal(clinicaDoContatoSql('id')), 'clinic_id'],
+      [Sequelize.literal(clinicaDoContatoSql('name')), 'clinic_name'],
+    ],
+  };
+};
+
 /** Alguma conversa do contato está em atendimento humano. */
 const emAtendimentoSql = (alias = 'c', n = lerNumerosDaLatta()) =>
   numeroB2bSql(n)
@@ -675,9 +728,7 @@ const getAllContactsWithMessages = async ({
       Contact.count({ where: whereConditions, distinct: true, col: 'id' }),
       Contact.findAll({
         where: whereConditions,
-        attributes: {
-          include: atributosDasConversas(shouldFilterLatta, { comClinica: b2bFilter === 'only' }),
-        },
+        attributes: atributosDaLista(shouldFilterLatta, { comClinica: b2bFilter === 'only' }),
         limit,
         offset,
         // Ordem do parent (contatos) por última timestamp via subquery raw.
