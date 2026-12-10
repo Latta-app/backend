@@ -137,6 +137,20 @@ describe('os parâmetros', () => {
     expect(pgQuery.mock.calls[1][1].slice(0, 3)).toEqual([CLINICA, FATIA, CONVERSA]);
   });
 
+  it.each([
+    '/api/admin/b2b/plataforma/conversas',
+    `/api/admin/b2b/plataforma/conversas/${CLINICA}/${FATIA}/mensagens`,
+  ])('%s: erro do banco vira 500 sem o texto do Postgres', async (path) => {
+    pgQuery.mockImplementation(async () => {
+      throw new Error('relation "public.painel_mensagem_fatia" does not exist');
+    });
+    const erro = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const res = await httpRequest(app(), { path, token: adminToken() });
+    erro.mockRestore();
+    expect(res.status).toBe(500);
+    expect(JSON.stringify(res.body)).not.toMatch(/painel_mensagem_fatia|relation/);
+  });
+
   it('o limite tem teto', async () => {
     await listarConversas({ limite: 99999 });
     await mensagensDaConversa({ clinicId: CLINICA, fatiaId: FATIA, limite: 99999 });

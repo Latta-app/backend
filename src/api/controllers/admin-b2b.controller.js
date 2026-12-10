@@ -81,6 +81,9 @@ export const overview = async (req, res) => {
 // Postgres. Aqui ele para antes, com 400, e o banco nem é chamado.
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ehUuid = (v) => typeof v === 'string' && UUID.test(v);
+// O erro do banco fica no log do servidor; a resposta não leva nome de tabela,
+// coluna nem trecho do SQL.
+const ERRO_GENERICO = 'Não foi possível carregar as conversas agora.';
 
 export const plataformaConversas = async (req, res) => {
   const clinicId = req.query.clinic_id ? String(req.query.clinic_id) : null;
@@ -98,7 +101,7 @@ export const plataformaConversas = async (req, res) => {
   } catch (err) {
     // eslint-disable-next-line no-console
     console.error('[admin-b2b] plataforma/conversas failed:', err.message);
-    return res.status(500).json({ code: 'B2B_PLATAFORMA_ERRO', message: err.message });
+    return res.status(500).json({ code: 'B2B_PLATAFORMA_ERRO', message: ERRO_GENERICO });
   }
 };
 
@@ -122,7 +125,7 @@ export const plataformaMensagens = async (req, res) => {
   } catch (err) {
     // eslint-disable-next-line no-console
     console.error('[admin-b2b] plataforma/mensagens failed:', err.message);
-    return res.status(500).json({ code: 'B2B_PLATAFORMA_ERRO', message: err.message });
+    return res.status(500).json({ code: 'B2B_PLATAFORMA_ERRO', message: ERRO_GENERICO });
   }
 };
 
