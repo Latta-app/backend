@@ -1,4 +1,5 @@
 import AdminB2bService from '../services/admin-b2b.service.js';
+import { listarConversas, mensagensDaConversa } from '../services/admin-b2b-plataforma.service.js';
 
 const parseDays = (raw, fallback = 30) => {
   const n = Number(raw);
@@ -75,4 +76,54 @@ export const overview = async (req, res) => {
   }
 };
 
-export default { overview };
+// ── Aba Plataforma da Mensageria B2B (só leitura) ─────────────────────────
+// Os ids entram no SQL como ::uuid; um valor torto viraria erro 500 do
+// Postgres. Aqui ele para antes, com 400, e o banco nem é chamado.
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const ehUuid = (v) => typeof v === 'string' && UUID.test(v);
+
+export const plataformaConversas = async (req, res) => {
+  const clinicId = req.query.clinic_id ? String(req.query.clinic_id) : null;
+  if (clinicId !== null && !ehUuid(clinicId)) {
+    return res
+      .status(400)
+      .json({ code: 'B2B_PLATAFORMA_PARAMETRO', message: 'clinic_id inválido' });
+  }
+  try {
+    const conversas = await listarConversas({
+      clinicId,
+      limite: req.query.limit,
+    });
+    return res.json({ code: 'B2B_PLATAFORMA_CONVERSAS', data: { conversas } });
+  } catch (err) {
+    // eslint-disable-next-line no-console
+    console.error('[admin-b2b] plataforma/conversas failed:', err.message);
+    return res.status(500).json({ code: 'B2B_PLATAFORMA_ERRO', message: err.message });
+  }
+};
+
+export const plataformaMensagens = async (req, res) => {
+  const { clinicId, fatiaId } = req.params;
+  // Sem conversa_id é a conversa antiga da Geral (conversa_id nulo no banco).
+  const conversaId = req.query.conversa_id ? String(req.query.conversa_id) : null;
+  if (!ehUuid(clinicId) || !ehUuid(fatiaId) || (conversaId !== null && !ehUuid(conversaId))) {
+    return res
+      .status(400)
+      .json({ code: 'B2B_PLATAFORMA_PARAMETRO', message: 'identificador inválido' });
+  }
+  try {
+    const mensagens = await mensagensDaConversa({
+      clinicId,
+      fatiaId,
+      conversaId,
+      limite: req.query.limit,
+    });
+    return res.json({ code: 'B2B_PLATAFORMA_MENSAGENS', data: { mensagens } });
+  } catch (err) {
+    // eslint-disable-next-line no-console
+    console.error('[admin-b2b] plataforma/mensagens failed:', err.message);
+    return res.status(500).json({ code: 'B2B_PLATAFORMA_ERRO', message: err.message });
+  }
+};
+
+export default { overview, plataformaConversas, plataformaMensagens };
