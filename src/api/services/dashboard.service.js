@@ -22,6 +22,9 @@ const ALLOWED_ACTIONS = new Set([
   'client_ranking',
   // Contador de mensagens por tutor (ação de Black Friday, 08/11/2026).
   'contador_mensagens',
+  // Acompanhamento da Retrospectiva 2026 (sem parâmetros; o contrato do JSON
+  // mora na action retrospectiva_2026 da EF, no monorepo).
+  'retrospectiva_2026',
 ]);
 
 // Janelas próprias do ranking de clientes/itens (issue 06 de
@@ -226,6 +229,10 @@ const getClientRanking = async ({ window, limit, includeTest, refresh } = {}) =>
 const getContadorDeMensagens = async ({ periodo, limit, includeTest, refresh } = {}) =>
   callDashboardMetrics({ action: 'contador_mensagens', periodo, limit, includeTest, refresh });
 
+// Retrospectiva 2026: funil, compartilhamentos, pesquisa e a lista de tutores.
+// Sem parâmetros: só a action vai pra EF, e o JSON volta sem transformar.
+const getRetrospectiva2026 = async () => callDashboardMetrics({ action: 'retrospectiva_2026' });
+
 export default {
   getDashboardSummary,
   getAbandonedFlows,
@@ -241,4 +248,5 @@ export default {
   searchPhone,
   getClientRanking,
   getContadorDeMensagens,
+  getRetrospectiva2026,
 };
