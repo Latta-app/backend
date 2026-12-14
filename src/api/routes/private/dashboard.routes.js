@@ -108,4 +108,13 @@ router.get(
   DashboardController.getContadorDeMensagens,
 );
 
+// Retrospectiva 2026: acompanhamento só de leitura (funil, compartilhamentos,
+// pesquisa e tutores), lido da action retrospectiva_2026 da EF.
+router.get(
+  '/retrospectiva-2026',
+  verifyToken,
+  checkRole(ALLOWED),
+  DashboardController.getRetrospectiva2026,
+);
+
 export default router;

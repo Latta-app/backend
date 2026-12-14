@@ -357,6 +357,26 @@ const getContadorDeMensagens = async (req, res) => {
   }
 };
 
+// Retrospectiva 2026 (seção de acompanhamento). A falha da EF vira 502 com
+// mensagem genérica: o texto do erro carrega a resposta crua da EF e não sai
+// para o navegador.
+const getRetrospectiva2026 = async (req, res) => {
+  try {
+    const result = await DashboardService.getRetrospectiva2026();
+
+    return res.status(200).json({
+      code: 'DASHBOARD_RETROSPECTIVA_2026_RETRIEVED',
+      data: result,
+    });
+  } catch (error) {
+    console.error('Erro ao buscar a retrospectiva 2026:', error);
+    return res.status(502).json({
+      code: 'DASHBOARD_RETROSPECTIVA_2026_ERROR',
+      message: 'Não foi possível carregar a retrospectiva agora.',
+    });
+  }
+};
+
 export default {
   getDashboardSummary,
   getAbandonedFlows,
@@ -372,4 +392,5 @@ export default {
   searchPhone,
   getClientRanking,
   getContadorDeMensagens,
+  getRetrospectiva2026,
 };
