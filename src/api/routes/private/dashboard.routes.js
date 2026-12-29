@@ -117,4 +117,13 @@ router.get(
   DashboardController.getRetrospectiva2026,
 );
 
+// Conversão: onde as pessoas param, do que reclamam e quais avisos funcionam,
+// lido da action conversao da EF. window=7d|30d|90d (padrão 30d), refresh=1.
+router.get(
+  '/conversao',
+  verifyToken,
+  checkRole(ALLOWED),
+  DashboardController.getConversao,
+);
+
 export default router;

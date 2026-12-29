@@ -25,7 +25,15 @@ const ALLOWED_ACTIONS = new Set([
   // Acompanhamento da Retrospectiva 2026 (sem parâmetros; o contrato do JSON
   // mora na action retrospectiva_2026 da EF, no monorepo).
   'retrospectiva_2026',
+  // Página Conversão: onde as pessoas param, do que reclamam e quais avisos
+  // funcionam (o contrato do JSON mora na action conversao da EF, no monorepo).
+  'conversao',
 ]);
+
+// A página Conversão só oferece estas três janelas; qualquer outro valor cai
+// no padrão, sem erro.
+const JANELAS_DA_CONVERSAO = new Set(['7d', '30d', '90d']);
+const JANELA_PADRAO_DA_CONVERSAO = '30d';
 
 // Janelas próprias do ranking de clientes/itens (issue 06 de
 // docs/issues/mensageria-metricas-e-moods/ no monorepo) — inclui lifetime.
@@ -233,6 +241,14 @@ const getContadorDeMensagens = async ({ periodo, limit, includeTest, refresh } =
 // Sem parâmetros: só a action vai pra EF, e o JSON volta sem transformar.
 const getRetrospectiva2026 = async () => callDashboardMetrics({ action: 'retrospectiva_2026' });
 
+// Conversão: só a janela e o refresh vão para a EF, e o JSON volta sem transformar.
+const getConversao = async ({ window, refresh } = {}) =>
+  callDashboardMetrics({
+    action: 'conversao',
+    window: JANELAS_DA_CONVERSAO.has(window) ? window : JANELA_PADRAO_DA_CONVERSAO,
+    refresh,
+  });
+
 export default {
   getDashboardSummary,
   getAbandonedFlows,
@@ -249,4 +265,5 @@ export default {
   getClientRanking,
   getContadorDeMensagens,
   getRetrospectiva2026,
+  getConversao,
 };
