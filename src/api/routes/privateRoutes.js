@@ -8,6 +8,7 @@ import AdminSchedulingMetricsRoutes from './private/admin-scheduling-metrics.rou
 import AdminCheckinRoutes from './private/admin-checkin.routes.js';
 import AdminB2bRoutes from './private/admin-b2b.routes.js';
 import AdminExperienciasRoutes from './private/admin-experiencias.routes.js';
+import AdminEmailsRoutes from './private/admin-emails.routes.js';
 import CampaignsRoutes from './private/campaigns.routes.js';
 import FlowStudioRoutes from './private/flow-studio.routes.js';
 import ClinicActivityRoutes from './private/clinic-activity.routes.js';
@@ -46,6 +47,7 @@ router.use('/admin', AdminSchedulingMetricsRoutes);
 router.use('/admin', AdminCheckinRoutes);
 router.use('/admin', AdminB2bRoutes);
 router.use('/admin', AdminExperienciasRoutes);
+router.use('/admin', AdminEmailsRoutes);
 router.use('/admin', CampaignsRoutes);
 // Pedido de mudança de IMAGEM carrega o base64 no corpo (até ~3 MB por pedido).
 // ⚠️ Este parser só vale se o global de app.js deixar de existir: hoje o
