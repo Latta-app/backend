@@ -377,6 +377,28 @@ const getRetrospectiva2026 = async (req, res) => {
   }
 };
 
+// Conversão. Mesma regra da Retrospectiva: a falha da EF vira 502 com mensagem
+// genérica, porque o texto do erro carrega a resposta crua da EF.
+const getConversao = async (req, res) => {
+  try {
+    const result = await DashboardService.getConversao({
+      window: req.query.window,
+      refresh: parseRefresh(req.query),
+    });
+
+    return res.status(200).json({
+      code: 'DASHBOARD_CONVERSAO_RETRIEVED',
+      data: result,
+    });
+  } catch (error) {
+    console.error('Erro ao buscar a conversão:', error);
+    return res.status(502).json({
+      code: 'DASHBOARD_CONVERSAO_ERROR',
+      message: 'Não foi possível carregar a conversão agora.',
+    });
+  }
+};
+
 export default {
   getDashboardSummary,
   getAbandonedFlows,
@@ -393,4 +415,5 @@ export default {
   getClientRanking,
   getContadorDeMensagens,
   getRetrospectiva2026,
+  getConversao,
 };
