@@ -1,4 +1,4 @@
-// Rotas dos e-mails da semana. O fetch da EF é dublê: o que a email-service faz
+// Rotas dos e-mails da semana e de momento. O fetch da EF é dublê: o que a email-service faz
 // com cada op mora no monorepo.
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import express from 'express';
@@ -27,6 +27,8 @@ globalThis.fetch = (url, init) =>
 
 const SEGUNDA = '2027-01-04';
 const SEMANA = `/api/admin/emails/semana`;
+const MOMENTOS = '/api/admin/emails/momentos';
+const DO_MOMENTO = { momento: 'boas_vindas', versao: 'v-1', decisao: 'recusada' };
 const DECISAO = { semana: SEGUNDA, tipo: 'novidades', versao: 'v-1', decisao: 'aprovada' };
 
 const app = () => {
@@ -43,10 +45,17 @@ const ler = (query = `?semana=${SEGUNDA}`, token = adminToken()) =>
 const post = (acao, body, token = adminToken()) =>
   httpRequest(app(), { method: 'POST', path: `${SEMANA}/${acao}`, token, body });
 
+const lerMomentos = (token = adminToken()) => httpRequest(app(), { path: MOMENTOS, token });
+const postMomento = (acao, body, token = adminToken()) =>
+  httpRequest(app(), { method: 'POST', path: `${MOMENTOS}/${acao}`, token, body });
+
 const ROTAS = [
   ['ler', (token) => ler(undefined, token)],
   ['decidir', (token) => post('decidir', DECISAO, token)],
   ['teste', (token) => post('teste', { semana: SEGUNDA }, token)],
+  ['ler momentos', (token) => lerMomentos(token)],
+  ['decidir momento', (token) => postMomento('decidir', DO_MOMENTO, token)],
+  ['teste do momento', (token) => postMomento('teste', { momento: 'comunidade' }, token)],
 ];
 
 beforeEach(() => {
@@ -108,6 +117,30 @@ describe('o repasse para a EF', () => {
     await post('teste', { semana: SEGUNDA, tipo: 'saudade' });
     expect(enviado()).toEqual({ operation: 'teste', semana: SEGUNDA, tipo: 'saudade' });
   });
+
+  it('momentos: sem parâmetro nenhum, e o JSON volta sem transformar', async () => {
+    const resposta = { success: true, modo: 'lista', itens: [{ momento: 'comunidade' }] };
+    ef(200, resposta);
+    const res = await lerMomentos();
+    expect(enviado()).toEqual({ operation: 'momentos' });
+    expect(res.body.data).toEqual(resposta);
+  });
+
+  it('decidir o momento: `por` sai do token, e nada a mais passa', async () => {
+    await postMomento('decidir', { ...DO_MOMENTO, por: 'outra@pessoa.com', semana: SEGUNDA });
+    expect(enviado()).toEqual({
+      operation: 'momento_decidir',
+      ...DO_MOMENTO,
+      por: 'admin@latta.com',
+    });
+  });
+
+  it('teste do momento: só o momento vai, nunca um destinatário', async () => {
+    ef(200, { success: true, enviados: 2, falharam: 0 });
+    const res = await postMomento('teste', { momento: 'comunidade', para_final: '1234' });
+    expect(enviado()).toEqual({ operation: 'teste', momento: 'comunidade' });
+    expect(res.body.data).toMatchObject({ enviados: 2, falharam: 0 });
+  });
 });
 
 describe('a validação', () => {
@@ -141,12 +174,34 @@ describe('a validação', () => {
     expect((await post('teste', { semana: SEGUNDA, tipo: null })).status).toBe(400);
     expect(efMock).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ['momento', 'primeira_compra'],
+    ['momento', ['comunidade']],
+    ['momento', undefined],
+    ['decisao', 'enviada'],
+    ['versao', ''],
+    ['versao', undefined],
+  ])('decidir o momento com %s=%j vira 400', async (campo, valor) => {
+    const res = await postMomento('decidir', { ...DO_MOMENTO, [campo]: valor });
+    expect(res.status).toBe(400);
+    expect(efMock).not.toHaveBeenCalled();
+  });
+
+  it('teste sem momento ou com um que não existe vira 400', async () => {
+    expect((await postMomento('teste', {})).status).toBe(400);
+    expect((await postMomento('teste', { momento: 'todos' })).status).toBe(400);
+    expect(efMock).not.toHaveBeenCalled();
+  });
 });
 
 describe('a falha da EF', () => {
-  it('409 do decidir chega como 409', async () => {
-    ef(409, { error: 'o texto mudou, confira de novo' });
-    const res = await post('decidir', DECISAO);
+  it.each([
+    ['semana', () => post('decidir', DECISAO)],
+    ['momento', () => postMomento('decidir', DO_MOMENTO)],
+  ])('409 do decidir chega como 409: %s', async (_, chamar) => {
+    ef(409, { success: false, error: 'o texto mudou, confira de novo' });
+    const res = await chamar();
     expect(res.status).toBe(409);
     expect(res.body.code).toBe('EMAILS_TEXTO_MUDOU');
   });
