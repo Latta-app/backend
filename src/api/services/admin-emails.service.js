@@ -1,5 +1,5 @@
-// E-mails da semana: ler, aprovar e testar o que a EF email-service (monorepo
-// Latta) vai mandar. Nada aqui manda e-mail para cliente: quem manda é a rodada
+// E-mails da semana e de momento: ler, aprovar e testar o que a EF email-service
+// (monorepo Latta) vai mandar. Nada aqui manda e-mail para cliente: quem manda é a rodada
 // da EF, e só o que foi aprovado.
 
 const TEMPO_LIMITE_MS = 60_000;
@@ -33,4 +33,18 @@ export const decidirSemana = ({ semana, tipo, versao, decisao, por }) =>
 export const mandarTeste = ({ semana, tipo }) =>
   chamarEmailService('teste', { semana, ...(tipo ? { tipo } : {}) });
 
-export default { lerSemana, decidirSemana, mandarTeste };
+export const lerMomentos = () => chamarEmailService('momentos');
+
+export const decidirMomento = ({ momento, versao, decisao, por }) =>
+  chamarEmailService('momento_decidir', { momento, versao, decisao, por });
+
+export const mandarTesteDoMomento = ({ momento }) => chamarEmailService('teste', { momento });
+
+export default {
+  lerSemana,
+  decidirSemana,
+  mandarTeste,
+  lerMomentos,
+  decidirMomento,
+  mandarTesteDoMomento,
+};
