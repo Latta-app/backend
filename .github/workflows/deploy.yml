@@ -65,6 +65,29 @@ jobs:
           script_stop: true
           script: |
             export PATH=/home/ubuntu/.nvm/versions/node/v20.19.0/bin:$PATH
+            # ── disco ─────────────────────────────────────────────────────────
+            # Incidente 29/12/2026: o disco de 8 GB encheu e o deploy morreu no
+            # `git pull`. O volume cresce pela AWS sem reiniciar a máquina, e é
+            # aqui que o Linux passa a usar o espaço novo. Sem espaço novo, o
+            # growpart responde NOCHANGE e nada muda. NÃO reinicie a instância
+            # pra isso: o pm2 não volta sozinho no boot (incidente 20/08).
+            # TMPDIR em memória: o growpart precisa escrever, e o disco pode
+            # estar cheio.
+            RAIZ=$(findmnt -no SOURCE /)
+            DISCO=/dev/$(lsblk -no PKNAME "$RAIZ" | head -1)
+            PARTE=$(echo "$RAIZ" | grep -oE '[0-9]+$')
+            if sudo -n env TMPDIR=/dev/shm growpart "$DISCO" "$PARTE"; then
+              sudo -n resize2fs "$RAIZ"
+            fi
+            df -h /
+            # Para ANTES de tocar no código: `npm install` pela metade derruba a API.
+            LIVRE=$(df --output=avail -m / | tail -1 | tr -d ' ')
+            if [ "$LIVRE" -lt 700 ]; then
+              echo "🚨 ABORT: só ${LIVRE} MB livres. Nada foi mudado. O que mais ocupa:"
+              du -xsh ~/.pm2/logs ~/.npm ~/backend /var/log /var/cache /var/lib 2>/dev/null | sort -rh || true
+              exit 1
+            fi
+
             cd ~/backend
             git pull origin main
             npm install --production=false
